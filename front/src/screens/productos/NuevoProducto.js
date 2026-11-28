@@ -32,9 +32,9 @@ export default function NuevoProducto({ navigation }) {
 
   const [guardando, setGuardando] = useState(false);
 
-  // =====================================================
+  
   // SELECCIONAR IMAGEN DESDE LA GALERÍA
-  // =====================================================
+  
 
   async function seleccionarImagen() {
 
@@ -76,9 +76,9 @@ export default function NuevoProducto({ navigation }) {
     }
   }
 
-  // =====================================================
+  
   // TOMAR FOTOGRAFÍA CON LA CÁMARA
-  // =====================================================
+  
 
   async function tomarFotografia() {
 

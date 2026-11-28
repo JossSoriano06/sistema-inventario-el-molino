@@ -60,27 +60,22 @@ export default function Inventario({ navigation }) {
           alto={58}
           icono="package-variant-closed"
         />
-
         <View style={styles.datosProducto}>
           <Text style={styles.nombre} numberOfLines={2}>
             {item.nombre}
           </Text>
-
           <Text style={styles.categoria}>
             {item.categoria}
           </Text>
-
           <View style={styles.stockFila}>
             <Text style={styles.stockEtiqueta}>
               Stock disponible:
             </Text>
-
             <Text
               style={[
                 styles.stockValor,
                 stockBajo && styles.stockBajo,
-              ]}
-            >
+              ]}            >
               {stock} unidades
             </Text>
           </View>

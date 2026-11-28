@@ -24,9 +24,9 @@ const FONDO = '#FDF6F0';
 const moneda = (valor) =>
   `S/ ${Number(valor || 0).toFixed(2)}`;
 
-// =====================================================
+
 // COMPONENTE: TARJETA DE INDICADOR
-// =====================================================
+
 
 function TarjetaIndicador({
   titulo,
@@ -67,9 +67,9 @@ function TarjetaIndicador({
   );
 }
 
-// =====================================================
+
 // PANTALLA PRINCIPAL: DASHBOARD
-// =====================================================
+
 
 export default function Dashboard() {
 
@@ -81,9 +81,9 @@ export default function Dashboard() {
   const [error, setError] = useState('');
   const [periodo, setPeriodo] = useState('semana');
 
-  // ===================================================
+  
   // CARGAR INFORMACIÓN DEL DASHBOARD
-  // ===================================================
+ 
 
   const cargarResumen = useCallback(async (
   refrescar = false,
@@ -129,9 +129,9 @@ export default function Dashboard() {
   }, [cargarResumen, periodo])
 );
 
-  // ===================================================
+  
   // ESTADO DE CARGA
-  // ===================================================
+  
 
   if (cargando && !resumen) {
 
@@ -152,9 +152,9 @@ export default function Dashboard() {
 
   }
 
-  // ===================================================
+  
   // ERROR DE CONEXIÓN
-  // ===================================================
+
 
   if (error && !resumen) {
 
@@ -189,9 +189,9 @@ export default function Dashboard() {
 
   }
 
-  // ===================================================
+  
   // PREPARAR DATOS DEL GRÁFICO
-  // ===================================================
+ 
 
   const ventasPorDia = resumen?.ventasPorDia || [];
 
@@ -213,9 +213,9 @@ export default function Dashboard() {
 
   }));
 
-  // ===================================================
+  
   // RENDERIZADO
-  // ===================================================
+  
 
   return (
 
@@ -232,9 +232,7 @@ export default function Dashboard() {
       }
     >
 
-      {/* =============================================
-          ENCABEZADO
-      ============================================= */}
+      {/*ENCABEZADO */}
 
       <View style={styles.encabezado}>
 
@@ -285,9 +283,7 @@ export default function Dashboard() {
 <Text style={styles.seccionTitulo}>
   Período de consulta
 </Text>
-
 <View style={styles.contenedorFiltro}>
-
   {[
     { valor: 'dia', etiqueta: 'Día', icono: 'calendar-today' },
     { valor: 'semana', etiqueta: 'Semana', icono: 'calendar-week' },
@@ -306,13 +302,11 @@ export default function Dashboard() {
       }}
       disabled={actualizando}
     >
-
       <MaterialCommunityIcons
         name={opcion.icono}
         size={17}
         color={periodo === opcion.valor ? '#FFFFFF' : COLOR}
       />
-
       <Text
         style={[
           styles.textoFiltro,
@@ -582,32 +576,23 @@ export default function Dashboard() {
       <Text style={styles.seccionTitulo}>
         Productos más vendidos
       </Text>
-
       <View style={styles.tarjetaSeccion}>
-
         {(resumen?.productosMasVendidos || []).length === 0 ? (
-
           <Text style={styles.vacio}>
             Todavía no hay ventas registradas.
           </Text>
-
         ) : (
-
           resumen.productosMasVendidos.map((producto, index) => (
-
             <View
               key={`${producto.nombre}-${index}`}
               style={styles.filaProducto}
             >
-
               <View style={styles.numeroRanking}>
 
                 <Text style={styles.numeroRankingTexto}>
                   {index + 1}
                 </Text>
-
               </View>
-
               <Text
                 style={[
                   styles.nombreProducto,
@@ -617,7 +602,6 @@ export default function Dashboard() {
               >
                 {producto.nombre}
               </Text>
-
               <Text style={styles.stockProducto}>
                 {producto.unidades} un.
               </Text>

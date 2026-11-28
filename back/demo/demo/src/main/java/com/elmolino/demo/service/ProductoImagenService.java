@@ -1,31 +1,49 @@
 
 package com.elmolino.demo.service;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ProductoImagenService {
 
-    private final Path directorioImagenes;
+    private final RestClient restClient;
+    private final String supabaseUrl;
+    private final String serviceKey;
+    private final String bucket;
 
     public ProductoImagenService(
-            @Value("${app.upload.dir:uploads/productos}")
-            String directorio) {
+            RestClient.Builder restClientBuilder,
+            @Value("${supabase.url}") String supabaseUrl,
+            @Value("${supabase.service-key}") String serviceKey,
+            @Value("${supabase.storage.bucket}") String bucket) {
 
-        this.directorioImagenes = Paths.get(directorio)
-                .toAbsolutePath()
-                .normalize();
+        this.supabaseUrl = supabaseUrl.replaceAll("/+$", "");
+        this.serviceKey = serviceKey;
+        this.bucket = bucket;
+
+        this.restClient = restClientBuilder
+                .baseUrl(this.supabaseUrl)
+                .defaultHeader("apikey", this.serviceKey)
+                .defaultHeader(
+                        "Authorization",
+                        "Bearer " + this.serviceKey
+                )
+                .build();
     }
 
     public String guardarImagen(MultipartFile archivo) {
@@ -39,11 +57,15 @@ public class ProductoImagenService {
 
         String tipo = archivo.getContentType();
 
-        if (tipo == null ||
-                !(tipo.equals("image/jpeg")
-                || tipo.equals("image/png")
-                || tipo.equals("image/webp"))) {
+        String extension;
 
+        if ("image/jpeg".equals(tipo)) {
+            extension = ".jpg";
+        } else if ("image/png".equals(tipo)) {
+            extension = ".png";
+        } else if ("image/webp".equals(tipo)) {
+            extension = ".webp";
+        } else {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Solo se permiten imágenes JPG, PNG o WEBP."
@@ -57,56 +79,43 @@ public class ProductoImagenService {
             );
         }
 
-        String extension;
-
-        switch (tipo) {
-            case "image/jpeg":
-                extension = ".jpg";
-                break;
-            case "image/png":
-                extension = ".png";
-                break;
-            case "image/webp":
-                extension = ".webp";
-                break;
-            default:
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Formato de imagen no permitido."
-                );
-        }
-
-        String nombreArchivo =
-                UUID.randomUUID() + extension;
+        String nombreArchivo = UUID.randomUUID() + extension;
 
         try {
+            restClient.post()
+                    .uri("/storage/v1/object/{bucket}/{nombre}",
+                            bucket, nombreArchivo)
+                    .contentType(MediaType.parseMediaType(tipo))
+                    .header("x-upsert", "false")
+                    .body(archivo.getBytes())
+                    .retrieve()
+                    .toBodilessEntity();
 
-            Files.createDirectories(directorioImagenes);
+            return UriComponentsBuilder
+                    .fromUriString(supabaseUrl)
+                    .pathSegment(
+                            "storage",
+                            "v1",
+                            "object",
+                            "public",
+                            bucket,
+                            nombreArchivo
+                    )
+                    .build()
+                    .encode()
+                    .toUriString();
 
-            Path destino = directorioImagenes
-                    .resolve(nombreArchivo)
-                    .normalize();
-
-            if (!destino.startsWith(directorioImagenes)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Ruta de archivo no válida."
-                );
-            }
-
-            Files.copy(
-                    archivo.getInputStream(),
-                    destino,
-                    StandardCopyOption.REPLACE_EXISTING
+        } catch (RestClientResponseException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Supabase no pudo almacenar la imagen. "
+                            + "Código: " + e.getStatusCode(),
+                    e
             );
-
-            return "/uploads/productos/" + nombreArchivo;
-
-        } catch (IOException e) {
-
+        } catch (java.io.IOException e) {
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR,
-                    "No se pudo guardar la imagen.",
+                    "No se pudo leer la imagen.",
                     e
             );
         }
@@ -114,39 +123,68 @@ public class ProductoImagenService {
 
     public void eliminarImagen(String imagenUrl) {
 
-        if (imagenUrl == null ||
-                !imagenUrl.startsWith("/uploads/productos/")) {
+        if (imagenUrl == null || imagenUrl.isBlank()) {
             return;
         }
 
-        String nombreArchivo = imagenUrl.substring(
-                "/uploads/productos/".length()
-        );
-
-        // Evitar rutas manipuladas
-        if (nombreArchivo.isBlank()
-                || nombreArchivo.contains("/")
-                || nombreArchivo.contains("\\")
-                || nombreArchivo.equals(".")
-                || nombreArchivo.equals("..")) {
+        // Las rutas locales antiguas no pertenecen a Storage.
+        if (imagenUrl.startsWith("/uploads/productos/")) {
             return;
         }
+
+        String prefijo = "/storage/v1/object/public/"
+                + bucket + "/";
 
         try {
+            URI uri = URI.create(imagenUrl);
 
-            Path archivo = directorioImagenes
-                    .resolve(nombreArchivo)
-                    .normalize();
-
-            if (archivo.startsWith(directorioImagenes)) {
-                Files.deleteIfExists(archivo);
+            // Solo eliminar archivos de nuestro propio proyecto
+            if (!supabaseUrl.equals(
+                    uri.getScheme() + "://" + uri.getAuthority())) {
+                return;
             }
 
-        } catch (IOException e) {
+            String ruta = uri.getPath();
 
+            if (ruta == null || !ruta.startsWith(prefijo)) {
+                return;
+            }
+
+            String nombreArchivo =
+                    ruta.substring(prefijo.length());
+
+            if (nombreArchivo.isBlank()
+                    || nombreArchivo.contains("/")
+                    || nombreArchivo.contains("\\")
+                    || nombreArchivo.equals(".")
+                    || nombreArchivo.equals("..")) {
+                return;
+            }
+
+           
+                    
+            restClient.method(HttpMethod.DELETE)
+                    .uri("/storage/v1/object/{bucket}", bucket)
+                    .header("Content-Type", "application/json")
+                    .body(Map.of(
+                            "prefixes",
+                            List.of(nombreArchivo)
+                    ))
+                    .retrieve()
+                    .toBodilessEntity();
+
+
+
+        } catch (RestClientResponseException e) {
             throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "No se pudo eliminar la imagen anterior.",
+                    HttpStatus.BAD_GATEWAY,
+                    "No se pudo eliminar la imagen de Supabase.",
+                    e
+            );
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La URL de la imagen no es válida.",
                     e
             );
         }

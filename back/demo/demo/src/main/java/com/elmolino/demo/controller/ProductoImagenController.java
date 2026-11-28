@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpMethod;
 
 import com.elmolino.demo.entity.Producto;
 import com.elmolino.demo.repository.ProductoRepository;

@@ -287,11 +287,7 @@ export default function Productos({ navigation }) {
 
       <View style={styles.productoCard}>
 
-        {/* IMAGEN DEL PRODUCTO */}
-
         {renderImagenProducto(item)}
-
-        {/* INFORMACIÓN */}
 
         <View style={styles.infoProducto}>
 

@@ -19,7 +19,6 @@ Notifications.setNotificationHandler({
 export async function configurarNotificaciones() {
   try {
     // Intentar configurar el canal de Android.
-    // En Expo Go puede no estar disponible.
     if (Platform.OS === 'android') {
       try {
         await Notifications.setNotificationChannelAsync(
@@ -34,7 +33,7 @@ export async function configurarNotificaciones() {
         );
       } catch (error) {
         console.warn(
-          'No se pudo configurar el canal. Se continuará sin canal personalizado.',
+          'continue',
           error
         );
       }

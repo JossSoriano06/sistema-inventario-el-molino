@@ -33,6 +33,12 @@ public class Venta {
     @Column(nullable = false)
     private LocalDateTime fecha;
 
+    @Column(name = "cliente_nombre", length = 150)
+    private String clienteNombre;
+
+    @Column(name = "boleta_url", columnDefinition = "TEXT")
+    private String boletaUrl;
+
     @JsonManagedReference
     @OneToMany(
         mappedBy = "venta",
@@ -88,4 +94,21 @@ public class Venta {
     public void setDetalles(List<DetalleVenta> detalles) {
         this.detalles = detalles;
     }
+
+    public String getClienteNombre() {
+        return clienteNombre;
+    }
+
+    public void setClienteNombre(String clienteNombre) {
+        this.clienteNombre = clienteNombre;
+    }
+
+    public String getBoletaUrl() {
+        return boletaUrl;
+    }
+
+    public void setBoletaUrl(String boletaUrl) {
+        this.boletaUrl = boletaUrl;
+    }
+
 }

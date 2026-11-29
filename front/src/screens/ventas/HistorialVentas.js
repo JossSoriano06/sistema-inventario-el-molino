@@ -17,6 +17,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   obtenerVentas,
   obtenerVentaPorId,
+  verBoletaPDF,
 } from '../../services/ventaService';
 
 const COLOR = '#8B4A2B';
@@ -88,6 +89,19 @@ export default function HistorialVentas() {
       cargarVentas();
     }, [cargarVentas])
   );
+
+
+  async function abrirBoleta(id) {
+    try {
+      await verBoletaPDF(id);
+    } catch (error) {
+      Alert.alert(
+        'No se pudo abrir la boleta',
+        error.message
+      );
+    }
+  }
+
 
   const ventasFiltradas = useMemo(() => {
     const hoy = new Date();
@@ -271,6 +285,7 @@ export default function HistorialVentas() {
               color="#9A806D"
             />
 
+
             <Text style={styles.ventaUnidades}>
               {unidades || detalles.length}{' '}
               {
@@ -279,7 +294,7 @@ export default function HistorialVentas() {
                   : 'unidades'
               }
             </Text>
-
+                
             <Text style={styles.verDetalle}>
               Ver detalle
             </Text>
@@ -289,6 +304,21 @@ export default function HistorialVentas() {
               size={15}
               color={COLOR}
             />
+
+             <TouchableOpacity
+        style={styles.botonBoleta}
+        onPress={() => abrirBoleta(item.id)}
+      >
+        <Ionicons style={styles.InconBoleta}
+          name="document-text-outline"
+          size={17}
+          color="#FFFFFF"
+        />
+
+        <Text style={styles.botonBoletaTexto}>
+          Boleta
+        </Text>
+      </TouchableOpacity>
           </View>
         </View>
       </TouchableOpacity>
@@ -671,6 +701,26 @@ const styles = StyleSheet.create({
     gap: 5,
     marginTop: 9,
   },
+
+  botonBoleta: {
+  marginTop: 12,
+  backgroundColor: COLOR,
+  borderRadius: 10,
+  paddingVertical: 10,
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 7,
+},
+InconBoleta: {
+  marginLeft: 5,
+},
+botonBoletaTexto: {
+  color: '#FFFFFF',
+  fontSize: 12,
+  fontWeight: '700',
+  marginRight: 10,
+},
   ventaUnidades: {
     color: '#9A806D',
     fontSize: 11,

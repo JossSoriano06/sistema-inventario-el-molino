@@ -54,6 +54,15 @@ public class VentaService {
         Venta venta = new Venta();
         BigDecimal total = BigDecimal.ZERO;
 
+        // Guardar el nombre del cliente si fue proporcionado.
+        if (solicitud.getClienteNombre() != null
+                && !solicitud.getClienteNombre().isBlank()) {
+
+            venta.setClienteNombre(
+                    solicitud.getClienteNombre().trim()
+            );
+        }
+
         for (DetalleVentaSolicitud linea : solicitud.getDetalles()) {
 
             if (linea == null || linea.getProductoId() == null) {

@@ -18,15 +18,22 @@ import com.elmolino.demo.dto.SolicitudVenta;
 import com.elmolino.demo.entity.Venta;
 import com.elmolino.demo.service.VentaService;
 
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import com.elmolino.demo.service.BoletaService;
+
 @RestController
 @RequestMapping("/api/ventas")
 @CrossOrigin(origins = "*")
 public class VentaController {
 
     private final VentaService ventaService;
+    private final BoletaService boletaService;
 
-    public VentaController(VentaService ventaService) {
+    public VentaController(VentaService ventaService, BoletaService boletaService) {
         this.ventaService = ventaService;
+        this.boletaService = boletaService;
     }
 
     @PostMapping
@@ -69,5 +76,23 @@ public class VentaController {
                 .body(Map.of("mensaje", e.getMessage()));
         }
     }
+
+    @GetMapping(
+    value = "/{id}/boleta",
+    produces = MediaType.APPLICATION_PDF_VALUE
+        )
+        public ResponseEntity<byte[]> obtenerBoleta(
+                @PathVariable Long id) {
+
+            byte[] pdf = boletaService.generarBoleta(id);
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .header(
+                            HttpHeaders.CONTENT_DISPOSITION,
+                            "inline; filename=\"boleta-venta-" + id + ".pdf\""
+                    )
+                    .body(pdf);
+        }
 }
 

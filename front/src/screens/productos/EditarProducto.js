@@ -78,9 +78,9 @@ export default function EditarProducto({ navigation, route }) {
 
   const [guardando, setGuardando] = useState(false);
 
-  // ===================================================
+ 
   // SELECCIONAR IMAGEN DE GALERÍA
-  // ===================================================
+ 
 
   async function seleccionarImagen() {
 
@@ -124,9 +124,9 @@ export default function EditarProducto({ navigation, route }) {
     }
   }
 
-  // ===================================================
+ 
   // TOMAR FOTOGRAFÍA
-  // ===================================================
+ 
 
   async function tomarFotografia() {
 
@@ -170,9 +170,9 @@ export default function EditarProducto({ navigation, route }) {
     }
   }
 
-  // ===================================================
+ 
   // OPCIONES DE FOTOGRAFÍA
-  // ===================================================
+ 
 
   function mostrarOpcionesImagen() {
 
@@ -196,9 +196,9 @@ export default function EditarProducto({ navigation, route }) {
     );
   }
 
-  // ===================================================
+ 
   // GUARDAR CAMBIOS
-  // ===================================================
+ 
 
   async function guardarCambios() {
 
@@ -298,9 +298,9 @@ export default function EditarProducto({ navigation, route }) {
     }
   }
 
-  // ===================================================
+ 
   // VALIDAR PRODUCTO
-  // ===================================================
+ 
 
   if (!producto) {
 
@@ -332,9 +332,9 @@ export default function EditarProducto({ navigation, route }) {
     ? imagenNueva
     : obtenerUrlImagen(producto.imagenUrl);
 
-  // ===================================================
+ 
   // INTERFAZ
-  // ===================================================
+ 
 
   return (
 

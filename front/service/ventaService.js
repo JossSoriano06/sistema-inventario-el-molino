@@ -1,13 +1,10 @@
-import { obtenerProductos } from './productoService';
 
-const API_URL = 'http://10.0.2.2:8080/api';
+import { obtenerProductos } from './productoService';
+import { apiFetch } from '../services/api'; 
 
 export async function registrarVenta(detalles) {
-  const respuesta = await fetch(`${API_URL}/ventas`, {
+  const respuesta = await apiFetch('/ventas', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
     body: JSON.stringify({
       detalles: detalles.map((item) => ({
         productoId: Number(item.productoId),
@@ -28,7 +25,7 @@ export async function registrarVenta(detalles) {
 }
 
 export async function obtenerVentas() {
-  const respuesta = await fetch(`${API_URL}/ventas`);
+  const respuesta = await apiFetch('/ventas');
 
   if (!respuesta.ok) {
     throw new Error('No se pudo obtener el historial de ventas.');
@@ -38,7 +35,7 @@ export async function obtenerVentas() {
 }
 
 export async function obtenerVentaPorId(id) {
-  const respuesta = await fetch(`${API_URL}/ventas/${id}`);
+  const respuesta = await apiFetch(`/ventas/${id}`);
 
   const datos = await respuesta.json();
 

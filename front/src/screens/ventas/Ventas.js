@@ -15,7 +15,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { obtenerProductos } from '../../services/productoService';
-import { registrarVenta } from '../../services/ventaService';
+import {
+  registrarVenta,
+  consultarClientePorDni,
+  verBoletaPDF,
+} from '../../services/ventaService';
 
 import ImagenProducto from '../../components/ImagenProducto';
 
@@ -57,6 +61,10 @@ export default function Ventas({ navigation }) {
   const [actualizando, setActualizando] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState('');
+
+  const [dni, setDni] = useState('');
+  const [clienteNombre, setClienteNombre] = useState('');
+  const [consultandoDni, setConsultandoDni] = useState(false);
 
   const cargarProductos = useCallback(async (refresco = false) => {
     try {
@@ -134,6 +142,30 @@ export default function Ventas({ navigation }) {
       Number(linea.producto.precio || 0) * linea.cantidad,
     0
   );
+
+  async function buscarCliente() {
+  try {
+    setConsultandoDni(true);
+
+    const resultado = await consultarClientePorDni(dni);
+
+    setClienteNombre(resultado.nombreCompleto);
+
+    Alert.alert(
+      'Cliente encontrado',
+      resultado.nombreCompleto
+    );
+  } catch (error) {
+    setClienteNombre('');
+
+    Alert.alert(
+      'Consulta de DNI',
+      error.message
+    );
+  } finally {
+    setConsultandoDni(false);
+  }
+}
 
   function agregarProducto(producto) {
     const stock = Number(producto.stock || 0);
@@ -253,7 +285,8 @@ async function guardarVenta() {
       carrito.map((linea) => ({
         productoId: linea.producto.id,
         cantidad: linea.cantidad,
-      }))
+      })),
+      clienteNombre
     );
 
     setCarrito([]);
@@ -273,10 +306,26 @@ async function guardarVenta() {
 
     Alert.alert(
       'Venta registrada',
-      `La venta${
-        resultado?.id ? ` #${resultado.id}` : ''
-      } se registró correctamente. El inventario fue actualizado por el backend.`,
-      [{ text: 'Aceptar' }]
+      `La venta #${resultado.id} se registró correctamente. El inventario fue actualizado.`,
+      [
+        {
+          text: 'Cerrar',
+          style: 'cancel',
+        },
+        {
+          text: 'Ver boleta PDF',
+          onPress: async () => {
+            try {
+              await verBoletaPDF(resultado.id);
+            } catch (error) {
+              Alert.alert(
+                'Error al abrir la boleta',
+                error.message
+              );
+            }
+          },
+        },
+      ]
     );
 
   } catch (e) {
@@ -481,6 +530,52 @@ async function guardarVenta() {
         )}
       </View>
 
+      <View style={styles.clienteContainer}>
+      <Text style={styles.clienteTitulo}>
+        Información del cliente
+      </Text>
+
+      <View style={styles.clienteFila}>
+        <TextInput
+          style={styles.clienteInput}
+          placeholder="DNI del cliente"
+          placeholderTextColor="#A8886D"
+          keyboardType="numeric"
+          maxLength={8}
+          value={dni}
+          onChangeText={(valor) => {
+            setDni(valor.replace(/\D/g, ''));
+            setClienteNombre('');
+          }}
+        />
+
+        <TouchableOpacity
+          style={styles.botonConsultarDni}
+          onPress={buscarCliente}
+          disabled={consultandoDni}
+        >
+          {consultandoDni ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.botonConsultarTexto}>
+              Consultar
+            </Text>
+          )}
+        </TouchableOpacity>
+      </View>
+
+      {clienteNombre ? (
+        <Text style={styles.clienteEncontrado}>
+          <Ionicons name="checkmark-circle" size={15} color="#27834A" />
+          {' '}{clienteNombre}
+        </Text>
+      ) : (
+        <Text style={styles.clienteAyuda}>
+          La consulta es opcional. Puedes registrar una venta sin identificar al cliente.
+        </Text>
+      )}
+    </View>
+
       {cargando ? (
         <View style={styles.estado}>
           <ActivityIndicator
@@ -505,6 +600,7 @@ async function guardarVenta() {
               colors={[COLOR]}
             />
           }
+          
           ListHeaderComponent={
             <Text style={styles.seccionTitulo}>
               Productos disponibles
@@ -687,6 +783,67 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 10,
   },
+
+  clienteContainer: {
+  backgroundColor: '#FFFFFF',
+  marginHorizontal: 18,
+  marginBottom: 12,
+  padding: 13,
+  borderRadius: 13,
+  borderWidth: 1,
+  borderColor: '#EADDD2',
+},
+
+clienteTitulo: {
+  fontSize: 14,
+  fontWeight: '700',
+  color: '#5C3A21',
+  marginBottom: 9,
+},
+
+clienteFila: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+},
+
+clienteInput: {
+  flex: 1,
+  backgroundColor: '#FDF6F0',
+  borderWidth: 1,
+  borderColor: '#EADDD2',
+  borderRadius: 10,
+  paddingHorizontal: 12,
+  height: 43,
+  color: '#5C3A21',
+},
+
+botonConsultarDni: {
+  backgroundColor: '#8B4A2B',
+  borderRadius: 10,
+  height: 43,
+  paddingHorizontal: 14,
+  justifyContent: 'center',
+  alignItems: 'center',
+},
+
+botonConsultarTexto: {
+  color: '#FFFFFF',
+  fontWeight: '700',
+},
+
+clienteEncontrado: {
+  color: '#27834A',
+  fontSize: 12,
+  fontWeight: '600',
+  marginTop: 9,
+},
+
+clienteAyuda: {
+  color: '#96765F',
+  fontSize: 11,
+  marginTop: 8,
+},
   listaProductos: {
     paddingHorizontal: 18,
     paddingBottom: 12,

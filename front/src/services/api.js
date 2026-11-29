@@ -1,29 +1,9 @@
 
-import Constants from 'expo-constants';
-import { Platform } from 'react-native';
 
-const PUERTO = 8080;
-const TIEMPO_MAXIMO_MS = 30000;
+// Configuración del backend en producción
+export const API_URL = 'https://backend-el-molino.onrender.com/api';
 
-// IP actual de tu laptop.
-const IP_MANUAL = '10.22.157.160';
-
-function obtenerHost() {
-  if (IP_MANUAL) {
-    return IP_MANUAL;
-  }
-
-  const hostUri = Constants.expoConfig?.hostUri;
-  const host = hostUri ? hostUri.split(':')[0] : null;
-
-  if (host && host !== 'localhost' && host !== '127.0.0.1') {
-    return host;
-  }
-
-  return Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
-}
-
-export const API_URL = `http://${obtenerHost()}:${PUERTO}/api`;
+const TIEMPO_MAXIMO_MS = 180000;
 
 console.log('API_URL:', API_URL);
 

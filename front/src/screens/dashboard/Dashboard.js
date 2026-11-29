@@ -1,6 +1,5 @@
 
 import React, { useCallback, useState } from 'react';
-
 import {
   View,
   Text,
@@ -9,6 +8,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  useWindowDimensions,
 } from 'react-native';
 
 import { useFocusEffect } from '@react-navigation/native';
@@ -25,8 +25,9 @@ const moneda = (valor) =>
   `S/ ${Number(valor || 0).toFixed(2)}`;
 
 
+// =====================================================
 // COMPONENTE: TARJETA DE INDICADOR
-
+// =====================================================
 
 function TarjetaIndicador({
   titulo,
@@ -68,8 +69,9 @@ function TarjetaIndicador({
 }
 
 
+// =====================================================
 // PANTALLA PRINCIPAL: DASHBOARD
-
+// =====================================================
 
 export default function Dashboard() {
 
@@ -81,57 +83,64 @@ export default function Dashboard() {
   const [error, setError] = useState('');
   const [periodo, setPeriodo] = useState('semana');
 
-  
+  const { width: anchoPantalla } = useWindowDimensions();
+
+
+  // =====================================================
   // CARGAR INFORMACIÓN DEL DASHBOARD
- 
+  // =====================================================
 
   const cargarResumen = useCallback(async (
-  refrescar = false,
-  periodoSeleccionado = periodo
-) => {
+    refrescar = false,
+    periodoSeleccionado = periodo
+  ) => {
 
-  try {
+    try {
 
-    if (refrescar) {
-      setActualizando(true);
-    } else {
-      setCargando(true);
+      if (refrescar) {
+        setActualizando(true);
+      } else {
+        setCargando(true);
+      }
+
+      setError('');
+
+      const datos = await obtenerResumenDashboard(
+        periodoSeleccionado
+      );
+
+      setResumen(datos);
+
+    } catch (e) {
+
+      setError(
+        e.message || 'No se pudo cargar la información.'
+      );
+
+    } finally {
+
+      setCargando(false);
+      setActualizando(false);
+
     }
 
-    setError('');
+  }, [periodo]);
 
-    const datos = await obtenerResumenDashboard(
-      periodoSeleccionado
-    );
 
-    setResumen(datos);
-
-  } catch (e) {
-
-    setError(
-      e.message || 'No se pudo cargar la información.'
-    );
-
-  } finally {
-
-    setCargando(false);
-    setActualizando(false);
-
-  }
-
-}, [periodo]);
-
-  // Actualizar cuando el usuario ingrese a Inicio
+  // =====================================================
+  // ACTUALIZAR CUANDO EL USUARIO INGRESE A INICIO
+  // =====================================================
 
   useFocusEffect(
-  useCallback(() => {
-    cargarResumen(false, periodo);
-  }, [cargarResumen, periodo])
-);
+    useCallback(() => {
+      cargarResumen(false, periodo);
+    }, [cargarResumen, periodo])
+  );
 
-  
+
+  // =====================================================
   // ESTADO DE CARGA
-  
+  // =====================================================
 
   if (cargando && !resumen) {
 
@@ -152,9 +161,10 @@ export default function Dashboard() {
 
   }
 
-  
-  // ERROR DE CONEXIÓN
 
+  // =====================================================
+  // ERROR DE CONEXIÓN
+  // =====================================================
 
   if (error && !resumen) {
 
@@ -189,33 +199,122 @@ export default function Dashboard() {
 
   }
 
-  
+
+  // =====================================================
   // PREPARAR DATOS DEL GRÁFICO
- 
+  // =====================================================
 
   const ventasPorDia = resumen?.ventasPorDia || [];
 
-  const datosGrafico = ventasPorDia.map((punto) => ({
+  const datosGrafico = ventasPorDia.map((punto, index) => {
 
-    value: Number(punto.total || 0),
+    // En el mes mostramos una etiqueta cada cuatro días.
+    // Todas las barras conservan los valores reales.
 
-    label: punto.etiqueta || '',
+    const mostrarEtiqueta =
+      periodo === 'mes'
+        ? index % 4 === 0 || index === ventasPorDia.length - 1
+        : periodo === 'dia'
+          ? index % 3 === 0
+          : true;
 
-    frontColor: COLOR,
+    return {
+      value: Math.max(0, Number(punto.total) || 0),
 
-    topLabelComponent: () => (
-      <Text style={styles.valorGrafico}>
-        {Number(punto.total || 0) > 0
-          ? Number(punto.total).toFixed(0)
-          : ''}
-      </Text>
-    ),
+      label: mostrarEtiqueta
+        ? (punto.etiqueta || '')
+        : '',
 
-  }));
+      frontColor: COLOR,
 
-  
-  // RENDERIZADO
-  
+      topLabelComponent: () => (
+        <Text style={styles.valorGrafico}>
+          {Number(punto.total) > 0
+            ? Number(punto.total).toFixed(0)
+            : ''}
+        </Text>
+      ),
+    };
+
+  });
+
+
+  // =====================================================
+  // DIMENSIONES DEL GRÁFICO
+  // =====================================================
+
+  const anchoGraficoVisible = Math.max(
+    250,
+    anchoPantalla - 96
+  );
+
+  // Día: permite recorrer las 24 horas.
+  // Semana: ocupa el ancho disponible.
+  // Mes: utiliza un gráfico más ancho con desplazamiento.
+
+  const anchoGrafico =
+    periodo === 'mes'
+      ? Math.max(
+          anchoGraficoVisible,
+          datosGrafico.length * 26 + 50
+        )
+      : periodo === 'dia'
+        ? Math.max(
+            anchoGraficoVisible,
+            datosGrafico.length * 19 + 45
+          )
+        : anchoGraficoVisible;
+
+
+  // =====================================================
+  // ANCHO DE LAS BARRAS
+  // =====================================================
+
+  const barraGrafico =
+    periodo === 'mes'
+      ? 12
+      : periodo === 'dia'
+        ? 11
+        : 20;
+
+
+  // =====================================================
+  // ESPACIADO ENTRE BARRAS
+  // =====================================================
+
+  const espacioGrafico =
+    periodo === 'mes'
+      ? 12
+      : periodo === 'dia'
+        ? 8
+        : Math.max(
+            7,
+            (
+              anchoGrafico -
+              datosGrafico.length * barraGrafico -
+              35
+            ) / Math.max(1, datosGrafico.length - 1)
+          );
+
+
+  // =====================================================
+  // ESCALA VERTICAL AUTOMÁTICA
+  // =====================================================
+
+  const valorMaximo = Math.max(
+    0,
+    ...datosGrafico.map((dato) => dato.value)
+  );
+
+  const maxValueGrafico =
+    valorMaximo === 0
+      ? 10
+      : Math.ceil(valorMaximo / 10) * 10;
+
+
+  // =====================================================
+  // RENDERIZADO PRINCIPAL
+  // =====================================================
 
   return (
 
@@ -232,7 +331,7 @@ export default function Dashboard() {
       }
     >
 
-      {/*ENCABEZADO */}
+      {/* ENCABEZADO */}
 
       <View style={styles.encabezado}>
 
@@ -267,6 +366,7 @@ export default function Dashboard() {
 
       </View>
 
+
       {/* ERROR AL ACTUALIZAR */}
 
       {error !== '' && (
@@ -278,54 +378,74 @@ export default function Dashboard() {
       )}
 
 
-{/* FILTRO DE PERÍODO */}
+      {/* FILTRO DE PERÍODO */}
 
-<Text style={styles.seccionTitulo}>
-  Período de consulta
-</Text>
-<View style={styles.contenedorFiltro}>
-  {[
-    { valor: 'dia', etiqueta: 'Día', icono: 'calendar-today' },
-    { valor: 'semana', etiqueta: 'Semana', icono: 'calendar-week' },
-    { valor: 'mes', etiqueta: 'Mes', icono: 'calendar-month' },
-  ].map((opcion) => (
-
-    <TouchableOpacity
-      key={opcion.valor}
-      style={[
-        styles.botonFiltro,
-        periodo === opcion.valor && styles.botonFiltroActivo,
-      ]}
-      onPress={() => {
-        setPeriodo(opcion.valor);
-        cargarResumen(true, opcion.valor);
-      }}
-      disabled={actualizando}
-    >
-      <MaterialCommunityIcons
-        name={opcion.icono}
-        size={17}
-        color={periodo === opcion.valor ? '#FFFFFF' : COLOR}
-      />
-      <Text
-        style={[
-          styles.textoFiltro,
-          periodo === opcion.valor && styles.textoFiltroActivo,
-        ]}
-      >
-        {opcion.etiqueta}
+      <Text style={styles.seccionTitulo}>
+        Período de consulta
       </Text>
 
-    </TouchableOpacity>
+      <View style={styles.contenedorFiltro}>
 
-  ))}
+        {[
+          {
+            valor: 'dia',
+            etiqueta: 'Día',
+            icono: 'calendar-today',
+          },
+          {
+            valor: 'semana',
+            etiqueta: 'Semana',
+            icono: 'calendar-week',
+          },
+          {
+            valor: 'mes',
+            etiqueta: 'Mes',
+            icono: 'calendar-month',
+          },
+        ].map((opcion) => (
 
-</View>
+          <TouchableOpacity
+            key={opcion.valor}
+            style={[
+              styles.botonFiltro,
+              periodo === opcion.valor &&
+                styles.botonFiltroActivo,
+            ]}
+            onPress={() => {
+              setPeriodo(opcion.valor);
+              cargarResumen(true, opcion.valor);
+            }}
+            disabled={actualizando}
+          >
+
+            <MaterialCommunityIcons
+              name={opcion.icono}
+              size={17}
+              color={
+                periodo === opcion.valor
+                  ? '#FFFFFF'
+                  : COLOR
+              }
+            />
+
+            <Text
+              style={[
+                styles.textoFiltro,
+                periodo === opcion.valor &&
+                  styles.textoFiltroActivo,
+              ]}
+            >
+              {opcion.etiqueta}
+            </Text>
+
+          </TouchableOpacity>
+
+        ))}
+
+      </View>
 
 
-      {/* =============================================
-          INDICADORES GENERALES
-      ============================================= */}
+      {/* INDICADORES GENERALES */}
 
       <Text style={styles.seccionTitulo}>
         Resumen general
@@ -367,44 +487,48 @@ export default function Dashboard() {
 
       </View>
 
-      {/* =============================================
-          INGRESOS Y VENTAS
-      ============================================= */}
+
+      {/* INGRESOS Y VENTAS */}
 
       <View style={styles.tarjetaIngresos}>
 
-  <View style={styles.filaIngresos}>
+        <View style={styles.filaIngresos}>
 
-    <View>
-      <Text style={styles.etiquetaBlanca}>
-        Ingresos del período
-      </Text>
+          <View>
 
-      <Text style={styles.ingresoPrincipal}>
-        {moneda(resumen?.ingresosPeriodo)}
-      </Text>
+            <Text style={styles.etiquetaBlanca}>
+              Ingresos del período
+            </Text>
 
-      <Text style={styles.detalleBlanco}>
-        {resumen?.ventasPeriodo ?? 0} ventas registradas
-      </Text>
-    </View>
+            <Text style={styles.ingresoPrincipal}>
+              {moneda(resumen?.ingresosPeriodo)}
+            </Text>
 
-    <MaterialCommunityIcons
-      name="cash-multiple"
-      size={36}
-      color="#FFFFFF"
-    />
+            <Text style={styles.detalleBlanco}>
+              {resumen?.ventasPeriodo ?? 0} ventas registradas
+            </Text>
 
-  </View>
+          </View>
 
-</View>
+          <MaterialCommunityIcons
+            name="cash-multiple"
+            size={36}
+            color="#FFFFFF"
+          />
 
-      {/* =============================================
-          GRÁFICO DE VENTAS
-      ============================================= */}
+        </View>
+
+      </View>
+
+
+      {/* GRÁFICO DE VENTAS */}
 
       <Text style={styles.seccionTitulo}>
-        Ventas de los últimos 7 días
+        {periodo === 'dia'
+          ? 'Ventas de hoy'
+          : periodo === 'mes'
+            ? 'Ventas del mes'
+            : 'Ventas de los últimos 7 días'}
       </Text>
 
       <View style={styles.tarjetaSeccion}>
@@ -441,15 +565,25 @@ export default function Dashboard() {
 
           <ScrollView
             horizontal
-            showsHorizontalScrollIndicator={false}
+            nestedScrollEnabled
+
+            showsHorizontalScrollIndicator={
+              periodo === 'dia' || periodo === 'mes'
+            }
+
+            contentContainerStyle={styles.contenidoGrafico}
           >
 
             <BarChart
               data={datosGrafico}
 
-              height={150}
-              barWidth={25}
-              spacing={18}
+              width={anchoGrafico}
+              height={165}
+
+              barWidth={barraGrafico}
+              spacing={espacioGrafico}
+
+              maxValue={maxValueGrafico}
 
               roundedTop
               roundedBottom
@@ -469,8 +603,10 @@ export default function Dashboard() {
 
               xAxisLabelTextStyle={{
                 color: '#806B5C',
-                fontSize: 10,
+                fontSize: periodo === 'mes' ? 8 : 10,
               }}
+
+              rotateLabel={periodo === 'dia'}
 
               hideRules={false}
               rulesColor="#F1EAE4"
@@ -492,11 +628,18 @@ export default function Dashboard() {
 
         )}
 
+        {periodo === 'mes' && datosGrafico.length > 0 && (
+
+          <Text style={styles.indicacionGrafico}>
+            Desliza horizontalmente para consultar todos los días del mes.
+          </Text>
+
+        )}
+
       </View>
 
-      {/* =============================================
-          ALERTAS DE INVENTARIO
-      ============================================= */}
+
+      {/* ALERTAS DE INVENTARIO */}
 
       <Text style={styles.seccionTitulo}>
         Alertas de inventario
@@ -569,30 +712,38 @@ export default function Dashboard() {
 
       </View>
 
-      {/* =============================================
-          PRODUCTOS MÁS VENDIDOS
-      ============================================= */}
+
+      {/* PRODUCTOS MÁS VENDIDOS */}
 
       <Text style={styles.seccionTitulo}>
         Productos más vendidos
       </Text>
+
       <View style={styles.tarjetaSeccion}>
+
         {(resumen?.productosMasVendidos || []).length === 0 ? (
+
           <Text style={styles.vacio}>
             Todavía no hay ventas registradas.
           </Text>
+
         ) : (
+
           resumen.productosMasVendidos.map((producto, index) => (
+
             <View
               key={`${producto.nombre}-${index}`}
               style={styles.filaProducto}
             >
+
               <View style={styles.numeroRanking}>
 
                 <Text style={styles.numeroRankingTexto}>
                   {index + 1}
                 </Text>
+
               </View>
+
               <Text
                 style={[
                   styles.nombreProducto,
@@ -602,6 +753,7 @@ export default function Dashboard() {
               >
                 {producto.nombre}
               </Text>
+
               <Text style={styles.stockProducto}>
                 {producto.unidades} un.
               </Text>
@@ -614,9 +766,8 @@ export default function Dashboard() {
 
       </View>
 
-      {/* =============================================
-          VENTAS RECIENTES
-      ============================================= */}
+
+      {/* VENTAS RECIENTES */}
 
       <Text style={styles.seccionTitulo}>
         Ventas recientes
@@ -669,6 +820,7 @@ export default function Dashboard() {
 
       </View>
 
+
       {/* PIE */}
 
       <Text style={styles.pie}>
@@ -678,7 +830,9 @@ export default function Dashboard() {
     </ScrollView>
 
   );
+
 }
+
 
 // =====================================================
 // ESTILOS
@@ -841,6 +995,17 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
+  contenidoGrafico: {
+    alignItems: 'flex-end',
+  },
+
+  indicacionGrafico: {
+    color: '#A99B90',
+    fontSize: 10,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+
   encabezadoGrafico: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -980,35 +1145,35 @@ const styles = StyleSheet.create({
   },
 
   contenedorFiltro: {
-  flexDirection: 'row',
-  backgroundColor: '#F1E3D8',
-  borderRadius: 14,
-  padding: 5,
-  gap: 5,
-},
+    flexDirection: 'row',
+    backgroundColor: '#F1E3D8',
+    borderRadius: 14,
+    padding: 5,
+    gap: 5,
+  },
 
-botonFiltro: {
-  flex: 1,
-  flexDirection: 'row',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 5,
-  paddingVertical: 12,
-  borderRadius: 10,
-},
+  botonFiltro: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
 
-botonFiltroActivo: {
-  backgroundColor: COLOR,
-},
+  botonFiltroActivo: {
+    backgroundColor: COLOR,
+  },
 
-textoFiltro: {
-  color: COLOR,
-  fontSize: 12,
-  fontWeight: '600',
-},
+  textoFiltro: {
+    color: COLOR,
+    fontSize: 12,
+    fontWeight: '600',
+  },
 
-textoFiltroActivo: {
-  color: '#FFFFFF',
-},
+  textoFiltroActivo: {
+    color: '#FFFFFF',
+  },
 
 });

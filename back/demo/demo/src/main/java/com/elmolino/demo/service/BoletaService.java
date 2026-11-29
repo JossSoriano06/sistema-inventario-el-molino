@@ -196,9 +196,11 @@ public class BoletaService {
 
             // Pie de página
             Paragraph pie = new Paragraph(
-                    "\nGracias por la compra - "
-                    + " Vuelve pronto! \n"
-                    + "- Pastelería El Molino.\n",
+                    "\nDocumento interno generado por el "
+                    + "Sistema de Inventario y Ventas "
+                    + "- Pastelería El Molino.\n"
+                    + "Gracias por su visita "
+                    + "Vuelva pronto.",
                     subtitulo
             );
 

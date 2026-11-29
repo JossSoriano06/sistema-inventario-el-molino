@@ -196,11 +196,9 @@ public class BoletaService {
 
             // Pie de página
             Paragraph pie = new Paragraph(
-                    "\nDocumento interno generado por el "
-                    + "Sistema de Inventario y Ventas "
-                    + "- Pastelería El Molino.\n"
-                    + "Este documento no constituye un "
-                    + "comprobante electrónico autorizado por SUNAT.",
+                    "\nGracias por la compra - "
+                    + " Vuelve pronto! \n"
+                    + "- Pastelería El Molino.\n",
                     subtitulo
             );
 
